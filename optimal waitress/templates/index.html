@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IMEI Automation Tool</title>
+
+<!-- Favicon Links -->
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="favicon.png">
+    
+
+
+    <style>
+        :root {
+            --primary: #007bff;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --info: #17a2b8;
+            --secondary: #6c757d;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --purple: #6f42c1;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container { 
+            max-width: 1800px; 
+            margin: 0 auto; 
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+        .header { 
+            text-align: center; 
+            margin-bottom: 40px;
+            padding-bottom: 25px;
+            border-bottom: 3px solid var(--primary);
+            background: linear-gradient(135deg, var(--primary), #0056b3);
+            color: white;
+            padding: 30px;
+            margin: -30px -30px 40px -30px;
+            border-radius: 15px 15px 0 0;
+        }
+        .session-info { 
+            background: var(--light); 
+            padding: 20px; 
+            margin: 20px 0; 
+            border-left: 5px solid var(--primary);
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .status { 
+            padding: 20px; 
+            margin: 20px 0; 
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 16px;
+            border-left: 5px solid;
+        }
+        .ready { 
+            background: #e7f3ff; 
+            color: #004085;
+            border-left-color: var(--primary);
+        }
+        .running { 
+            background: #fff3cd; 
+            color: #856404;
+            border-left-color: var(--warning);
+        }
+        .completed { 
+            background: #d4edda; 
+            color: #155724;
+            border-left-color: var(--success);
+        }
+        .error { 
+            background: #f8d7da; 
+            color: #721c24;
+            border-left-color: var(--danger);
+        }
+        .progress-bar { 
+            width: 100%; 
+            background: #e9ecef; 
+            border-radius: 15px; 
+            margin: 25px 0; 
+            height: 30px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .progress { 
+            height: 100%; 
+            background: linear-gradient(90deg, var(--primary), #0056b3, var(--info)); 
+            border-radius: 15px; 
+            width: 0%; 
+            transition: width 0.5s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        textarea { 
+            width: 100%; 
+            height: 250px; 
+            margin: 20px 0; 
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 15px;
+            resize: vertical;
+            transition: all 0.3s;
+            background: var(--light);
+        }
+        textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+            outline: none;
+        }
+        button { 
+            padding: 15px 30px; 
+            margin: 10px 8px; 
+            cursor: pointer; 
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary { 
+            background: var(--primary); 
+            color: white; 
+        }
+        .btn-primary:hover { 
+            background: #0056b3; 
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,123,255,0.3);
+        }
+        .btn-secondary { 
+            background: var(--secondary); 
+            color: white; 
+        }
+        .btn-secondary:hover { 
+            background: #545b62; 
+            transform: translateY(-2px);
+        }
+        .btn-success { 
+            background: var(--success); 
+            color: white; 
+        }
+        .btn-success:hover { 
+            background: #1e7e34; 
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40,167,69,0.3);
+        }
+        .results { 
+            margin-top: 40px; 
+            display: none;
+        }
+        
+        /* Three-column layout for categories */
+        .categories-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            margin: 30px 0;
+        }
+        
+        .category-card { 
+            margin: 0; 
+            padding: 25px; 
+            border: 2px solid #e0e0e0; 
+            border-radius: 12px;
+            background: white;
+            transition: all 0.3s;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            height: fit-content;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+        }
+        .category-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+        .category-card h4 { 
+            margin-top: 0; 
+            color: var(--dark);
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .category-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .category-empty {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--secondary);
+            font-style: italic;
+            text-align: center;
+            padding: 40px 20px;
+            background: var(--light);
+            border-radius: 8px;
+            border: 2px dashed #dee2e6;
+        }
+        .new-tab { 
+            position: fixed; 
+            top: 25px; 
+            right: 25px; 
+            background: var(--success); 
+            color: white;
+            z-index: 1000;
+            padding: 12px 20px;
+            border-radius: 25px;
+            box-shadow: 0 4px 15px rgba(40,167,69,0.3);
+        }
+        .new-tab:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(40,167,69,0.4);
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            border-left: 5px solid var(--primary);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+        .stat-label {
+            font-size: 14px;
+            color: var(--secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .instructions {
+            background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+            padding: 25px;
+            border-radius: 12px;
+            margin: 25px 0;
+            border-left: 5px solid var(--warning);
+        }
+        .instructions h3 {
+            color: #856404;
+            margin-top: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .category-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        .badge-not-active { background: var(--secondary); color: white; }
+        .badge-active-2 { background: var(--success); color: white; }
+        .badge-active-15 { background: var(--info); color: white; }
+        .badge-expired { background: var(--warning); color: black; }
+        .badge-not-exist { background: var(--danger); color: white; }
+        .badge-wrong-format { background: var(--purple); color: white; }
+        
+        .category-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .category-actions button {
+            padding: 8px 16px;
+            font-size: 14px;
+            margin: 0;
+        }
+        
+        .quick-stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .quick-stat {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            background: var(--light);
+            min-width: 120px;
+        }
+        
+        .quick-stat .number {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+        
+        .quick-stat .label {
+            font-size: 12px;
+            color: var(--secondary);
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+        
+        /* Category-specific colors for summary */
+        .summary-category {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 5px solid;
+        }
+        
+        .summary-not-active { 
+            background: rgba(108, 117, 125, 0.1); 
+            border-left-color: var(--secondary);
+        }
+        .summary-active-2 { 
+            background: rgba(40, 167, 69, 0.1); 
+            border-left-color: var(--success);
+        }
+        .summary-active-15 { 
+            background: rgba(23, 162, 184, 0.1); 
+            border-left-color: var(--info);
+        }
+        .summary-expired { 
+            background: rgba(255, 193, 7, 0.1); 
+            border-left-color: var(--warning);
+        }
+        .summary-not-exist { 
+            background: rgba(220, 53, 69, 0.1); 
+            border-left-color: var(--danger);
+        }
+        .summary-wrong-format { 
+            background: rgba(111, 66, 193, 0.1); 
+            border-left-color: var(--purple);
+        }
+    </style>
+</head>
+<body>
+    <button class="new-tab btn-success" onclick="openNewTab()">
+        <span>+ New Session</span>
+    </button>
+    
+    <div class="container">
+        <div class="header">
+            <h1 style="margin: 0; font-size: 2.5em;">📱 IMEI Automation Tool</h1>
+            <p style="margin: 10px 0 0 0; font-size: 1.2em; opacity: 0.9;">Check multiple IMEIs simultaneously across different sessions</p>
+        </div>
+
+        <div class="instructions">
+            <h3>📋 How to Use</h3>
+            <ol style="line-height: 1.8; margin: 15px 0;">
+                <li><strong>Enter IMEI numbers</strong> (one per line) in the text area below</li>
+                <li><strong>Click "Start Automation"</strong> to begin processing</li>
+                <li><strong>Use "New Session"</strong> to open multiple independent sessions</li>
+                <li><strong>Monitor progress</strong> in real-time for each session</li>
+                <li><strong>Copy results</strong> by category for easy analysis</li>
+            </ol>
+        </div>
+
+        <div class="session-info">
+            <div>
+                <strong>🔗 Quick Links:</strong> 
+                <a href="/session" target="_blank" style="color: var(--primary); text-decoration: none; font-weight: bold; margin: 0 10px;">Open New Session</a> • 
+                <a href="/api/sessions" target="_blank" style="color: var(--primary); text-decoration: none; font-weight: bold;">View Active Sessions</a>
+            </div>
+            <div style="font-size: 14px; color: var(--secondary);">
+                🕒 Real-time processing • 🔒 Secure connection
+            </div>
+        </div>
+
+        <div>
+            <h3 style="color: var(--dark); display: flex; align-items: center; gap: 10px;">
+                <span>🔢 Enter IMEI Numbers</span>
+            </h3>
+            <textarea id="imeis" placeholder="Enter IMEI numbers, one per line. Example:
+
+123456789012345
+123456789012346
+123456789012347
+
+You can paste from Excel or any text source."></textarea>
+        </div>
+
+        <div style="text-align: center; margin: 25px 0;">
+            <button class="btn-primary" onclick="startAutomation()">
+                <span>🚀 Start Automation</span>
+            </button>
+            <button class="btn-secondary" onclick="clearIMEIs()">
+                <span>🗑️ Clear IMEIs</span>
+            </button>
+            <button class="btn-secondary" onclick="loadSampleIMEIs()">
+                <span>📝 Load Sample</span>
+            </button>
+        </div>
+
+        <div class="status ready" id="status">
+            ✅ Ready to start - Enter IMEIs above and click Start Automation
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress" id="progress">0%</div>
+        </div>
+
+        <div id="progressText" style="text-align: center; font-weight: bold; margin: 15px 0; font-size: 16px; color: var(--dark);">
+            📊 Progress: 0% - Ready
+        </div>
+
+        <div class="results" id="results">
+            <h2 style="color: var(--dark); text-align: center; margin-bottom: 30px;">📊 Processing Results</h2>
+            
+            <!-- Summary Section with colored categories -->
+            <div style="margin-bottom: 40px;">
+                <h3 style="color: var(--dark); margin-bottom: 20px;">📈 Summary Overview</h3>
+                <div id="summaryContent" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px;"></div>
+            </div>
+            
+            <!-- Three-column categories grid -->
+            <h3 style="color: var(--dark); margin-bottom: 20px;">📋 Detailed Results by Category</h3>
+            <div class="categories-grid" id="categoriesGrid"></div>
+        </div>
+    </div>
+
+    <script>
+        // Category configuration in preferred order with unique colors
+        const categoryOrder = [
+            'not_active',
+            'active_2_days', 
+            'active_3_15',
+            'expired',
+            'not_exist',
+            'wrong_format'
+        ];
+
+        const categoryConfig = {
+            'not_active': {
+                label: 'Not Active',
+                icon: '❌',
+                color: 'secondary',
+                badgeClass: 'badge-not-active',
+                summaryClass: 'summary-not-active'
+            },
+            'active_2_days': {
+                label: 'Active (2 days)',
+                icon: '🟢',
+                color: 'success',
+                badgeClass: 'badge-active-2',
+                summaryClass: 'summary-active-2'
+            },
+            'active_3_15': {
+                label: 'Active (3-15 days)',
+                icon: '🟡',
+                color: 'info',
+                badgeClass: 'badge-active-15',
+                summaryClass: 'summary-active-15'
+            },
+            'expired': {
+                label: 'Expired',
+                icon: '🔴',
+                color: 'warning',
+                badgeClass: 'badge-expired',
+                summaryClass: 'summary-expired'
+            },
+            'not_exist': {
+                label: 'Not Exist',
+                icon: '❓',
+                color: 'danger',
+                badgeClass: 'badge-not-exist',
+                summaryClass: 'summary-not-exist'
+            },
+            'wrong_format': {
+                label: 'Wrong Format',
+                icon: '⚠️',
+                color: 'purple',
+                badgeClass: 'badge-wrong-format',
+                summaryClass: 'summary-wrong-format'
+            }
+        };
+
+        function openNewTab() {
+            window.open('/session', '_blank');
+        }
+
+        function startAutomation() {
+            const imeis = document.getElementById('imeis').value;
+            if (!imeis.trim()) {
+                alert('Please enter IMEI numbers');
+                return;
+            }
+
+            fetch('/api/start', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ imeis: imeis })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    checkProgress();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('Network error: ' + error);
+            });
+        }
+
+        function checkProgress() {
+            fetch('/api/progress')
+                .then(response => response.json())
+                .then(progress => {
+                    updateProgress(progress);
+                    
+                    if (progress.status === 'running' || progress.status === 'ready') {
+                        setTimeout(checkProgress, 1000);
+                    } else if (progress.status === 'completed') {
+                        fetchResults();
+                    } else if (progress.status === 'error') {
+                        document.getElementById('status').textContent = '❌ Error: ' + progress.error;
+                    }
+                })
+                .catch(error => {
+                    console.error('Progress check failed:', error);
+                    setTimeout(checkProgress, 2000);
+                });
+        }
+
+        function updateProgress(progress) {
+            const progressBar = document.getElementById('progress');
+            const progressText = document.getElementById('progressText');
+            const statusDiv = document.getElementById('status');
+            
+            progressBar.style.width = progress.progress + '%';
+            progressBar.textContent = progress.progress.toFixed(1) + '%';
+            progressText.textContent = `📊 Progress: ${progress.progress.toFixed(1)}% - ${progress.message}`;
+            
+            statusDiv.textContent = progress.message;
+            statusDiv.className = 'status ' + progress.status;
+        }
+
+        function fetchResults() {
+            fetch('/api/results')
+                .then(response => response.json())
+                .then(results => {
+                    displayResults(results);
+                })
+                .catch(error => {
+                    console.error('Failed to fetch results:', error);
+                });
+        }
+
+        function displayResults(results) {
+            const resultsDiv = document.getElementById('results');
+            const categoriesGrid = document.getElementById('categoriesGrid');
+            const summaryContent = document.getElementById('summaryContent');
+            
+            resultsDiv.style.display = 'block';
+            
+            if (results.success) {
+                const totalIMEIs = results.total_processed;
+                
+                // Display colored summary
+                let summaryHtml = '';
+                for (const category of categoryOrder) {
+                    const config = categoryConfig[category];
+                    const imeis = results.categories[category] || [];
+                    const count = imeis.length;
+                    const percentage = totalIMEIs > 0 ? ((count / totalIMEIs) * 100).toFixed(1) : '0.0';
+                    
+                    summaryHtml += `
+                        <div class="summary-category ${config.summaryClass}">
+                            <div style="display: flex; justify-content: between; align-items: center;">
+                                <div style="flex: 1;">
+                                    <strong>${config.icon} ${config.label}</strong>
+                                </div>
+                                <div style="font-size: 18px; font-weight: bold; color: var(--${config.color});">
+                                    ${count}
+                                </div>
+                            </div>
+                            <div style="margin-top: 8px; font-size: 14px; color: var(--secondary);">
+                                ${percentage}% of total • ${count} IMEI${count !== 1 ? 's' : ''}
+                            </div>
+                        </div>
+                    `;
+                }
+                summaryContent.innerHTML = summaryHtml;
+                
+                // Display three-column categories grid
+                let categoriesHtml = '';
+                for (const category of categoryOrder) {
+                    const config = categoryConfig[category];
+                    const imeis = results.categories[category] || [];
+                    const count = imeis.length;
+                    
+                    categoriesHtml += `
+                        <div class="category-card">
+                            <h4>
+                                ${config.icon} ${config.label}
+                                <span class="category-badge ${config.badgeClass}">
+                                    ${count} IMEI${count !== 1 ? 's' : ''}
+                                </span>
+                            </h4>
+                            <div class="category-content">
+                                ${count > 0 ? `
+                                    <textarea readonly style="height: 200px; font-size: 14px; font-family: 'Courier New', monospace; background: #f8f9fa; border: 1px solid #dee2e6; margin-bottom: 15px; flex: 1;">${imeis.join('\n')}</textarea>
+                                    <div class="category-actions">
+                                        <button class="btn-primary" onclick="copyToClipboard('${imeis.join('\n').replace(/'/g, "\\'").replace(/\n/g, '\\n')}', '${config.label}')">
+                                            📋 Copy ${config.label}
+                                        </button>
+                                        <button class="btn-secondary" onclick="downloadText('${imeis.join('\n').replace(/'/g, "\\'").replace(/\n/g, '\\n')}', '${config.label.toLowerCase().replace(/[^a-z0-9]/g, '_')}_imeis.txt')">
+                                            💾 Save
+                                        </button>
+                                    </div>
+                                ` : `
+                                    <div class="category-empty">
+                                        <div>
+                                            <div style="font-size: 48px; margin-bottom: 10px;">📭</div>
+                                            <div>No IMEIs in this category</div>
+                                            <div style="font-size: 12px; margin-top: 5px;">All IMEIs were categorized elsewhere</div>
+                                        </div>
+                                    </div>
+                                `}
+                            </div>
+                        </div>
+                    `;
+                }
+                categoriesGrid.innerHTML = categoriesHtml;
+            } else {
+                categoriesGrid.innerHTML = `<div class="status error">❌ Error: ${results.error}</div>`;
+            }
+        }
+
+        function copyToClipboard(text, categoryName) {
+            const fixedText = text.replace(/\\n/g, '\n');
+            navigator.clipboard.writeText(fixedText).then(() => {
+                alert(`✅ Copied ${categoryName} IMEIs to clipboard!`);
+            }).catch(err => {
+                alert('❌ Failed to copy to clipboard');
+            });
+        }
+
+        function downloadText(text, filename) {
+            const fixedText = text.replace(/\\n/g, '\n');
+            const blob = new Blob([fixedText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function clearIMEIs() {
+            document.getElementById('imeis').value = '';
+            document.getElementById('imeis').focus();
+        }
+
+        function loadSampleIMEIs() {
+            const sampleIMEIs = `123456789012345
+123456789012346
+123456789012347
+123456789012348
+123456789012349
+123456789012350
+123456789012351
+123456789012352`;
+            document.getElementById('imeis').value = sampleIMEIs;
+        }
+
+        // Auto-focus on textarea
+        document.getElementById('imeis').focus();
+    </script>
+</body>
+</html>
